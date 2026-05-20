@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paldea Games — Horario & Tracker Semanal</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f; --card: #141416; --border: #222226;
+    --accent: #e8ff47; --accent2: #ff6b35; --text: #f0f0f0; --muted: #666;
+    --money: #22c55e; --infra: #3b82f6; --personal: #f59e0b;
+    --casa: #ef4444; --descanso: #8b5cf6; --done: #22c55e;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; padding:20px 14px 60px; }
+  body::before { content:''; position:fixed; inset:0; background:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(232,255,71,.04) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(78,205,196,.04) 0%,transparent 60%); pointer-events:none; z-index:0; }
+  .container { max-width:900px; margin:0 auto; position:relative; z-index:1; }
+
+  /* HEADER */
+  .header { text-align:center; margin-bottom:32px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+  .header-label { font-family:'Space Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--accent); text-transform:uppercase; margin-bottom:10px; }
+  .header h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(36px,7vw,64px); letter-spacing:4px; line-height:1; margin-bottom:6px; }
+  .header h1 span { color:var(--accent); }
+  .week-label { font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); }
+
+  /* META SEMANAL */
+  .meta-bar { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:24px; }
+  @media(max-width:500px){.meta-bar{grid-template-columns:1fr;}}
+  .meta-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .meta-card label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; display:block; margin-bottom:8px; }
+  .meta-input-row { display:flex; gap:8px; align-items:center; }
+  .meta-input { background:#1a1a1c; border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'Space Mono',monospace; font-size:13px; padding:7px 10px; width:100%; outline:none; }
+  .meta-input:focus { border-color:var(--accent); }
+  .meta-val { font-family:'Space Mono',monospace; font-size:18px; font-weight:700; color:var(--accent); }
+  .progress-bar { height:6px; background:#222; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--accent); border-radius:3px; transition:width .4s; }
+
+  /* TABS */
+  .day-tabs { display:flex; gap:5px; margin-bottom:20px; flex-wrap:wrap; }
+  .day-tab { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:1px; padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--muted); cursor:pointer; transition:all .2s; text-transform:uppercase; position:relative; }
+  .day-tab:hover { border-color:var(--accent); color:var(--accent); }
+  .day-tab.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:700; }
+  .day-tab .dot { position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:var(--done); display:none; }
+  .day-tab.has-notes .dot { display:block; }
+
+  /* LEGEND */
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; padding:12px 16px; background:var(--card); border:1px solid var(--border); border-radius:10px; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  /* DAY VIEW */
+  .day-view { display:none; }
+  .day-view.active { display:block; }
+  .day-header { display:flex; align-items:baseline; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+  .day-name { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:3px; }
+  .day-desc { font-size:11px; color:var(--muted); font-family:'Space Mono',monospace; }
+
+  /* PRIORITY BANNER */
+  .priority-banner { margin-bottom:16px; padding:12px 16px; background:rgba(232,255,71,.06); border:1px solid rgba(232,255,71,.2); border-radius:8px; display:flex; align-items:center; gap:10px; font-size:12px; }
+  .priority-banner strong { color:var(--accent); }
+  .priority-banner span { color:var(--muted); }
+
+  /* TIMELINE */
+  .timeline { display:flex; flex-direction:column; gap:3px; }
+  .block { border-radius:8px; overflow:hidden; border:1px solid var(--border); transition:transform .15s; }
+  .block:hover { transform:translateX(2px); }
+  .block-main { display:grid; grid-template-columns:80px 1fr; }
+  .block-time { background:#111113; padding:10px 12px; display:flex; flex-direction:column; justify-content:center; border-right:1px solid var(--border); }
+  .block-time .start { font-family:'Space Mono',monospace; font-size:12px; font-weight:700; }
+  .block-time .end { font-family:'Space Mono',monospace; font-size:9px; color:var(--muted); }
+  .block-time .dur { font-size:9px; color:var(--muted); margin-top:2px; }
+  .block-content { padding:10px 14px; display:flex; align-items:center; gap:10px; position:relative; }
+  .block-bar { position:absolute; left:0; top:0; bottom:0; width:3px; }
+  .block-emoji { font-size:18px; flex-shrink:0; }
+  .block-info { flex:1; min-width:0; }
+  .block-title { font-size:13px; font-weight:600; }
+  .block-sub { font-size:11px; color:var(--muted); line-height:1.4; margin-top:2px; }
+  .block-tag { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:1px; padding:2px 7px; border-radius:4px; text-transform:uppercase; flex-shrink:0; }
+
+  /* NOTE AREA */
+  .block-note-area { padding:0 14px 10px 14px; display:none; }
+  .block-note-area.open { display:block; }
+  .note-input { width:100%; background:#1a1a1c; border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:12px; padding:8px 10px; resize:vertical; min-height:60px; outline:none; line-height:1.5; }
+  .note-input:focus { border-color:var(--accent); }
+  .note-input::placeholder { color:#444; }
+  .note-btn { margin-top:6px; display:flex; gap:6px; align-items:center; }
+  .btn-note-toggle { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:1px; padding:4px 10px; border-radius:5px; border:1px solid #333; background:transparent; color:var(--muted); cursor:pointer; transition:all .2s; text-transform:uppercase; }
+  .btn-note-toggle:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-note-toggle.has-note { border-color:var(--done); color:var(--done); }
+  .note-saved { font-size:10px; color:var(--done); font-family:'Space Mono',monospace; display:none; }
+  .note-saved.show { display:inline; }
+
+  /* Block types */
+  .type-money { background:rgba(34,197,94,.06); }
+  .type-money .block-bar { background:var(--money); }
+  .type-money .block-tag { background:rgba(34,197,94,.15); color:var(--money); }
+  .type-infra { background:rgba(59,130,246,.06); }
+  .type-infra .block-bar { background:var(--infra); }
+  .type-infra .block-tag { background:rgba(59,130,246,.15); color:var(--infra); }
+  .type-personal { background:rgba(245,158,11,.06); }
+  .type-personal .block-bar { background:var(--personal); }
+  .type-personal .block-tag { background:rgba(245,158,11,.15); color:var(--personal); }
+  .type-casa { background:rgba(239,68,68,.06); }
+  .type-casa .block-bar { background:var(--casa); }
+  .type-casa .block-tag { background:rgba(239,68,68,.15); color:var(--casa); }
+  .type-descanso { background:rgba(139,92,246,.06); }
+  .type-descanso .block-bar { background:var(--descanso); }
+  .type-descanso .block-tag { background:rgba(139,92,246,.15); color:var(--descanso); }
+  .type-rutina { background:rgba(255,255,255,.02); }
+  .type-rutina .block-bar { background:#444; }
+  .type-rutina .block-tag { background:rgba(255,255,255,.07); color:var(--muted); }
+
+  /* RESUMEN DOMINGO */
+  .resumen-section { margin-top:24px; padding:20px; background:var(--card); border:1px solid rgba(139,92,246,.3); border-radius:12px; }
+  .resumen-section h3 { font-family:'Bebas Neue',sans-serif; letter-spacing:2px; font-size:22px; color:var(--descanso); margin-bottom:16px; }
+  .resumen-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  @media(max-width:500px){.resumen-grid{grid-template-columns:1fr;}}
+  .resumen-stat { background:#1a1a1c; border-radius:8px; padding:12px 14px; }
+  .resumen-stat label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; display:block; margin-bottom:4px; }
+  .resumen-stat .val { font-family:'Space Mono',monospace; font-size:16px; font-weight:700; color:var(--accent); }
+  .btn-generar { font-family:'Bebas Neue',sans-serif; letter-spacing:2px; font-size:16px; padding:12px 24px; background:var(--descanso); color:#fff; border:none; border-radius:8px; cursor:pointer; transition:opacity .2s; width:100%; margin-bottom:12px; }
+  .btn-generar:hover { opacity:.85; }
+  .resumen-output { background:#1a1a1c; border-radius:8px; padding:14px; font-size:12px; line-height:1.7; color:var(--muted); white-space:pre-wrap; display:none; }
+  .resumen-output.show { display:block; }
+  .btn-reset { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:1px; padding:8px 16px; background:transparent; border:1px solid var(--casa); color:var(--casa); border-radius:6px; cursor:pointer; margin-top:10px; transition:all .2s; text-transform:uppercase; }
+  .btn-reset:hover { background:rgba(239,68,68,.1); }
+
+  /* RULES */
+  .rules { margin-top:24px; padding:18px 20px; background:var(--card); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:10px; }
+  .rules h3 { font-family:'Bebas Neue',sans-serif; letter-spacing:2px; font-size:18px; color:var(--accent); margin-bottom:12px; }
+  .rule-item { display:flex; gap:10px; margin-bottom:8px; font-size:12px; line-height:1.5; }
+  .rule-num { font-family:'Space Mono',monospace; font-size:10px; color:var(--accent); font-weight:700; flex-shrink:0; margin-top:1px; }
+  .rule-text { color:var(--muted); }
+  .rule-text strong { color:var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div class="header-label">Organización personal · Tracker semanal</div>
+  <h1>PALDEA <span>GAMES</span></h1>
+  <div class="week-label" id="week-label">Cargando semana...</div>
+</div>
+
+<div class="meta-bar">
+  <div class="meta-card">
+    <label>🎯 Meta ventas semana ($)</label>
+    <div class="meta-input-row">
+      <input class="meta-input" id="meta-goal" type="number" placeholder="350000" />
+    </div>
+    <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:11px;color:var(--muted)">Vendido:</span>
+      <span class="meta-val" id="meta-current">$0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+  <div class="meta-card">
+    <label>💪 Ejercicios realizados esta semana</label>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+      <span style="font-size:12px;color:var(--muted)">Días entrenados:</span>
+      <span class="meta-val" id="exercise-count">0/7</span>
+    </div>
+    <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" id="exercise-fill" style="width:0%;background:var(--personal)"></div></div>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">Se actualiza al agregar notas en los bloques de ejercicio</div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--money)"></div>Genera $</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--infra)"></div>Infra/Claude</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--personal)"></div>Personal</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--casa)"></div>Casa</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--descanso)"></div>Descanso</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--done)"></div>Día con notas</div>
+</div>
+
+<div class="day-tabs">
+  <button class="day-tab active" onclick="showDay('lun',this)">Lun<span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('mar',this)">Mar<span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('mie',this)">Mié 📦<span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('jue',this)">Jue<span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('vie',this)">Vie 📦<span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('sab',this)">Sáb<span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('dom',this)">Dom 📋<span class="dot"></span></button>
+</div>
+
+<div id="day-lun" class="day-view active">
+  <div class="day-header"><div class="day-name">LUNES</div><div class="day-desc">// ARRANQUE — FOCO EN PACKS</div></div>
+  <div class="priority-banner">🎯 <div><strong>Prioridad:</strong> <span>Armar packs con ~9.000 cartas. Stock para Mercado Libre.</span></div></div>
+  <div class="timeline" id="tl-lun"></div>
+</div>
+<div id="day-mar" class="day-view">
+  <div class="day-header"><div class="day-name">MARTES</div><div class="day-desc">// PRODUCCIÓN + BÚSQUEDAS</div></div>
+  <div class="timeline" id="tl-mar"></div>
+</div>
+<div id="day-mie" class="day-view">
+  <div class="day-header"><div class="day-name">MIÉRCOLES</div><div class="day-desc">// DÍA DE ENVÍOS STARKEN 📦</div></div>
+  <div class="priority-banner" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.06)">📦 <div><strong style="color:var(--accent2)">Envíos Starken:</strong> <span>Preparar paquetes antes del bloque de ventas.</span></div></div>
+  <div class="timeline" id="tl-mie"></div>
+</div>
+<div id="day-jue" class="day-view">
+  <div class="day-header"><div class="day-name">JUEVES</div><div class="day-desc">// PACKS + SUBASTAS</div></div>
+  <div class="timeline" id="tl-jue"></div>
+</div>
+<div id="day-vie" class="day-view">
+  <div class="day-header"><div class="day-name">VIERNES</div><div class="day-desc">// DÍA DE ENVÍOS + CIERRE SEMANA 📦</div></div>
+  <div class="priority-banner" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.06)">📦 <div><strong style="color:var(--accent2)">Envíos Starken:</strong> <span>Preparar + balance semanal al final.</span></div></div>
+  <div class="timeline" id="tl-vie"></div>
+</div>
+<div id="day-sab" class="day-view">
+  <div class="day-header"><div class="day-name">SÁBADO</div><div class="day-desc">// MEDIO DÍA — TARDE LIBRE</div></div>
+  <div class="timeline" id="tl-sab"></div>
+</div>
+<div id="day-dom" class="day-view">
+  <div class="day-header"><div class="day-name">DOMINGO</div><div class="day-desc">// DÍA PROTEGIDO 🛡️</div></div>
+  <div class="priority-banner" style="border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.06)">🛡️ <div><strong style="color:var(--descanso)">Sin trabajo:</strong> <span>Tu cerebro necesita esto para rendir bien el lunes.</span></div></div>
+  <div class="timeline" id="tl-dom"></div>
+  <div class="resumen-section">
+    <h3>📊 RESUMEN SEMANAL</h3>
+    <div class="resumen-grid" id="resumen-stats"></div>
+    <button class="btn-generar" onclick="generarResumen()">GENERAR BRIEF DE LA SEMANA</button>
+    <div class="resumen-output" id="resumen-output"></div>
+    <br>
+    <button class="btn-reset" onclick="resetSemana()">🔄 Resetear semana (nuevo lunes)</button>
+  </div>
+</div>
+
+<div class="rules">
+  <h3>REGLAS INAMOVIBLES</h3>
+  <div class="rule-item"><div class="rule-num">01</div><div class="rule-text"><strong>Canales solo 2 veces al día</strong> — 10:00 y 14:00. No revisar Instagram/ML en ningún otro momento.</div></div>
+  <div class="rule-item"><div class="rule-num">02</div><div class="rule-text"><strong>El ejercicio va primero</strong> — 8:00 a 9:30, antes que cualquier tarea. No se negocia.</div></div>
+  <div class="rule-item"><div class="rule-num">03</div><div class="rule-text"><strong>Bloque Claude se corta a las 18:30</strong> — aunque estés en medio de algo.</div></div>
+  <div class="rule-item"><div class="rule-num">04</div><div class="rule-text"><strong>Cero pantallas después de las 22:00</strong> — para dormir a las 22:30.</div></div>
+  <div class="rule-item"><div class="rule-num">05</div><div class="rule-text"><strong>Almuerzo y cena sin pantalla</strong> — sentado en mesa.</div></div>
+  <div class="rule-item"><div class="rule-num">06</div><div class="rule-text"><strong>Domingo es sagrado</strong> — sin trabajo de negocio.</div></div>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'paldea_week_v1';
+const GOAL_KEY = 'paldea_goal_v1';
+
+const days = {
+  lun: [
+    {start:'07:30',end:'08:00',emoji:'🌅',title:'Levantada + activación',sub:'Vestirse, agua, prepararse. Sin ducha todavía. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'lun_levantada'},
+    {start:'08:00',end:'09:30',emoji:'💪',title:'Ejercicio',sub:'Pesas, bici o correr — 1h30 inamovible.',tag:'Personal',type:'personal',noteKey:'lun_ejercicio',isExercise:true},
+    {start:'09:30',end:'10:00',emoji:'🚿',title:'Ducha + desayuno',sub:'Ducha post-ejercicio → desayuno sentado sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'lun_ducha'},
+    {start:'10:00',end:'10:30',emoji:'📱',title:'Revisión canales — 1ra vez (30 min)',sub:'① Meta Business: comentarios + DMs · ② ML: consultas y pedidos · ③ FB grupos: ofertas de chayas o clientes.',tag:'Ventas',type:'money',noteKey:'lun_canales1'},
+    {start:'10:30',end:'13:00',emoji:'📦',title:'ARMADO DE PACKS — bloque 1',sub:'Foco total. Contar cartas, usar algoritmo, armar físicamente. Sin interrupciones.',tag:'Genera $',type:'money',noteKey:'lun_packs1'},
+    {start:'13:00',end:'13:45',emoji:'🍽️',title:'Almuerzo',sub:'45 min. Sin pantalla. Sentado en mesa.',tag:'Rutina',type:'rutina',noteKey:'lun_almuerzo'},
+    {start:'13:45',end:'14:00',emoji:'🌿',title:'Pausa sin pantalla',sub:'15 min. Aire libre o quieto. Sin celular.',tag:'Descanso',type:'descanso',noteKey:'lun_pausa1'},
+    {start:'14:00',end:'14:30',emoji:'📱',title:'Revisión canales — 2da y última (30 min)',sub:'① Cerrar pedidos standby Instagram · ② Responder ML · ③ FB grupos pendientes. Después NO se vuelve a revisar.',tag:'Ventas',type:'money',noteKey:'lun_canales2'},
+    {start:'14:30',end:'16:30',emoji:'📦',title:'ARMADO DE PACKS — bloque 2',sub:'Continuar producción. Maximizar stock para ML.',tag:'Genera $',type:'money',noteKey:'lun_packs2'},
+    {start:'16:30',end:'17:30',emoji:'📸',title:'Contenido Instagram — 1 hora',sub:'① Meme del día (30 min) · ② Foto/video pokémon en plato o proceso (20 min) · ③ Responder comentarios (10 min). Publicar antes de terminar.',tag:'Genera $',type:'money',noteKey:'lun_ig'},
+    {start:'17:30',end:'18:30',emoji:'🤖',title:'Bloque Claude — algoritmos y webs',sub:'Mejorar repos (EV, cartas meta, Pikachu, listado+idioma, Charmander, pedidos, finanzas, armado, subastas, Pokédex) o crear nuevos (set 151, ilustradores, hits, catálogo).',tag:'Infra',type:'infra',noteKey:'lun_claude'},
+    {start:'18:30',end:'19:00',emoji:'☕',title:'Descanso post-trabajo',sub:'30 min. Sin trabajo. Sentarse, descomprimir.',tag:'Descanso',type:'descanso',noteKey:'lun_desc'},
+    {start:'19:00',end:'19:45',emoji:'🏠',title:'Orden casa',sub:'Loza, basura, cocina.',tag:'Casa',type:'casa',noteKey:'lun_casa'},
+    {start:'19:45',end:'20:45',emoji:'🍽️',title:'Cena',sub:'Sin trabajo. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'lun_cena'},
+    {start:'20:45',end:'21:45',emoji:'🎸',title:'Guitarra',sub:'Desconexión total. Solo música.',tag:'Personal',type:'personal',noteKey:'lun_guitarra'},
+    {start:'21:45',end:'22:00',emoji:'✅',title:'Cierre del día',sub:'Anotar qué hiciste y qué queda. Máx 15 min.',tag:'Rutina',type:'rutina',noteKey:'lun_cierre'},
+    {start:'22:00',end:'22:30',emoji:'📵',title:'Cero pantallas → Dormir',sub:'',tag:'Descanso',type:'descanso',noteKey:'lun_dormir'},
+  ],
+  mar: [
+    {start:'07:30',end:'08:00',emoji:'🌅',title:'Levantada + activación',sub:'Vestirse, agua. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'mar_levantada'},
+    {start:'08:00',end:'09:30',emoji:'💪',title:'Ejercicio',sub:'Pesas, bici o correr — 1h30.',tag:'Personal',type:'personal',noteKey:'mar_ejercicio',isExercise:true},
+    {start:'09:30',end:'10:00',emoji:'🚿',title:'Ducha + desayuno',sub:'Ducha post-ejercicio → desayuno sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'mar_ducha'},
+    {start:'10:00',end:'10:30',emoji:'📱',title:'Revisión canales — 1ra vez (30 min)',sub:'① Meta Business: comentarios + DMs · ② ML: consultas · ③ FB grupos: ofertas chayas.',tag:'Ventas',type:'money',noteKey:'mar_canales1'},
+    {start:'10:30',end:'13:00',emoji:'📦',title:'ARMADO DE PACKS — bloque 1',sub:'Foco total. Producción.',tag:'Genera $',type:'money',noteKey:'mar_packs1'},
+    {start:'13:00',end:'13:45',emoji:'🍽️',title:'Almuerzo',sub:'45 min. Sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'mar_almuerzo'},
+    {start:'13:45',end:'14:00',emoji:'🌿',title:'Pausa sin pantalla',sub:'15 min.',tag:'Descanso',type:'descanso',noteKey:'mar_pausa'},
+    {start:'14:00',end:'14:30',emoji:'📱',title:'Revisión canales — 2da y última (30 min)',sub:'Cerrar pedidos. Responder urgente. No volver a revisar.',tag:'Ventas',type:'money',noteKey:'mar_canales2'},
+    {start:'14:30',end:'15:30',emoji:'🔍',title:'Búsquedas Pokédex / ilustradores / hits',sub:'Atender pedidos específicos: Pokédex, master set, carpeta de hits.',tag:'Genera $',type:'money',noteKey:'mar_busquedas'},
+    {start:'15:30',end:'16:30',emoji:'📦',title:'ARMADO DE PACKS — bloque 2',sub:'Continuar producción.',tag:'Genera $',type:'money',noteKey:'mar_packs2'},
+    {start:'16:30',end:'17:30',emoji:'📸',title:'Contenido Instagram — 1 hora',sub:'① Meme del día · ② Pokémon en plato o video · ③ Responder comentarios.',tag:'Genera $',type:'money',noteKey:'mar_ig'},
+    {start:'17:30',end:'18:30',emoji:'🤖',title:'Bloque Claude — algoritmos y webs',sub:'Repositorios, registro financiero, mejoras.',tag:'Infra',type:'infra',noteKey:'mar_claude'},
+    {start:'18:30',end:'19:00',emoji:'☕',title:'Descanso post-trabajo',sub:'30 min. Sin trabajo.',tag:'Descanso',type:'descanso',noteKey:'mar_desc'},
+    {start:'19:00',end:'19:45',emoji:'🏠',title:'Orden casa',sub:'Loza, pieza, lo básico.',tag:'Casa',type:'casa',noteKey:'mar_casa'},
+    {start:'19:45',end:'20:45',emoji:'🍽️',title:'Cena',sub:'Sin trabajo.',tag:'Rutina',type:'rutina',noteKey:'mar_cena'},
+    {start:'20:45',end:'21:45',emoji:'🎸',title:'Guitarra',sub:'Desconexión.',tag:'Personal',type:'personal',noteKey:'mar_guitarra'},
+    {start:'21:45',end:'22:00',emoji:'✅',title:'Cierre del día',sub:'Anotar pendientes.',tag:'Rutina',type:'rutina',noteKey:'mar_cierre'},
+    {start:'22:00',end:'22:30',emoji:'📵',title:'Cero pantallas → Dormir',sub:'',tag:'Descanso',type:'descanso',noteKey:'mar_dormir'},
+  ],
+  mie: [
+    {start:'07:30',end:'08:00',emoji:'🌅',title:'Levantada + activación',sub:'Vestirse, agua. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'mie_levantada'},
+    {start:'08:00',end:'09:30',emoji:'💪',title:'Ejercicio',sub:'Pesas, bici o correr — 1h30.',tag:'Personal',type:'personal',noteKey:'mie_ejercicio',isExercise:true},
+    {start:'09:30',end:'10:00',emoji:'🚿',title:'Ducha + desayuno',sub:'Ducha post-ejercicio → desayuno sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'mie_ducha'},
+    {start:'10:00',end:'10:30',emoji:'📦',title:'Preparar envíos Starken',sub:'Embalar paquetes, etiquetas, listado de lo que sale hoy.',tag:'Envíos',type:'money',noteKey:'mie_starken'},
+    {start:'10:30',end:'11:00',emoji:'📱',title:'Revisión canales — 1ra vez (30 min)',sub:'① Meta Business · ② ML: confirmar envíos, agendar fulfillment · ③ FB grupos.',tag:'Ventas',type:'money',noteKey:'mie_canales1'},
+    {start:'11:00',end:'13:00',emoji:'📦',title:'ARMADO DE PACKS — bloque 1',sub:'Foco total. Producción.',tag:'Genera $',type:'money',noteKey:'mie_packs1'},
+    {start:'13:00',end:'13:45',emoji:'🍽️',title:'Almuerzo',sub:'45 min. Sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'mie_almuerzo'},
+    {start:'13:45',end:'14:00',emoji:'🌿',title:'Pausa sin pantalla',sub:'15 min.',tag:'Descanso',type:'descanso',noteKey:'mie_pausa'},
+    {start:'14:00',end:'14:30',emoji:'📱',title:'Revisión canales — 2da y última (30 min)',sub:'Cerrar pedidos. Responder urgente.',tag:'Ventas',type:'money',noteKey:'mie_canales2'},
+    {start:'14:30',end:'16:30',emoji:'📦',title:'ARMADO DE PACKS — bloque 2',sub:'Continuar producción.',tag:'Genera $',type:'money',noteKey:'mie_packs2'},
+    {start:'16:30',end:'17:30',emoji:'📸',title:'Contenido Instagram — 1 hora',sub:'① Meme del día · ② Pokémon en plato o video · ③ Responder comentarios.',tag:'Genera $',type:'money',noteKey:'mie_ig'},
+    {start:'17:30',end:'18:30',emoji:'🤖',title:'Bloque Claude — webs pendientes',sub:'Set 151, hits, ilustradores.',tag:'Infra',type:'infra',noteKey:'mie_claude'},
+    {start:'18:30',end:'19:00',emoji:'☕',title:'Descanso post-trabajo',sub:'30 min. Sin trabajo.',tag:'Descanso',type:'descanso',noteKey:'mie_desc'},
+    {start:'19:00',end:'19:45',emoji:'🏠',title:'Orden casa',sub:'Loza, basura, cocina.',tag:'Casa',type:'casa',noteKey:'mie_casa'},
+    {start:'19:45',end:'20:45',emoji:'🍽️',title:'Cena',sub:'Sin trabajo.',tag:'Rutina',type:'rutina',noteKey:'mie_cena'},
+    {start:'20:45',end:'21:45',emoji:'🎸',title:'Guitarra',sub:'Desconexión.',tag:'Personal',type:'personal',noteKey:'mie_guitarra'},
+    {start:'21:45',end:'22:00',emoji:'✅',title:'Cierre del día',sub:'Anotar pendientes.',tag:'Rutina',type:'rutina',noteKey:'mie_cierre'},
+    {start:'22:00',end:'22:30',emoji:'📵',title:'Cero pantallas → Dormir',sub:'',tag:'Descanso',type:'descanso',noteKey:'mie_dormir'},
+  ],
+  jue: [
+    {start:'07:30',end:'08:00',emoji:'🌅',title:'Levantada + activación',sub:'Vestirse, agua. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'jue_levantada'},
+    {start:'08:00',end:'09:30',emoji:'💪',title:'Ejercicio',sub:'Pesas, bici o correr — 1h30.',tag:'Personal',type:'personal',noteKey:'jue_ejercicio',isExercise:true},
+    {start:'09:30',end:'10:00',emoji:'🚿',title:'Ducha + desayuno',sub:'Ducha post-ejercicio → desayuno sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'jue_ducha'},
+    {start:'10:00',end:'10:30',emoji:'📱',title:'Revisión canales — 1ra vez (30 min)',sub:'① Meta Business · ② ML · ③ FB grupos.',tag:'Ventas',type:'money',noteKey:'jue_canales1'},
+    {start:'10:30',end:'13:00',emoji:'📦',title:'ARMADO DE PACKS — bloque 1',sub:'Foco total. Producción.',tag:'Genera $',type:'money',noteKey:'jue_packs1'},
+    {start:'13:00',end:'13:45',emoji:'🍽️',title:'Almuerzo',sub:'45 min. Sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'jue_almuerzo'},
+    {start:'13:45',end:'14:00',emoji:'🌿',title:'Pausa sin pantalla',sub:'15 min.',tag:'Descanso',type:'descanso',noteKey:'jue_pausa'},
+    {start:'14:00',end:'14:30',emoji:'📱',title:'Revisión canales — 2da y última (30 min)',sub:'Cerrar pedidos. Ver pujas activas.',tag:'Ventas',type:'money',noteKey:'jue_canales2'},
+    {start:'14:30',end:'15:00',emoji:'🎴',title:'Subastas Instagram — preparación',sub:'Foto carta, precio base, texto. Publicar subasta del jueves.',tag:'Genera $',type:'money',noteKey:'jue_subasta'},
+    {start:'15:00',end:'16:30',emoji:'📦',title:'ARMADO DE PACKS — bloque 2',sub:'Continuar producción.',tag:'Genera $',type:'money',noteKey:'jue_packs2'},
+    {start:'16:30',end:'17:30',emoji:'📸',title:'Contenido Instagram — 1 hora',sub:'① Meme del día · ② Pokémon en plato o video · ③ Responder comentarios.',tag:'Genera $',type:'money',noteKey:'jue_ig'},
+    {start:'17:30',end:'18:30',emoji:'🤖',title:'Bloque Claude — algoritmos y webs',sub:'Repositorios, mejoras, bugs.',tag:'Infra',type:'infra',noteKey:'jue_claude'},
+    {start:'18:30',end:'19:00',emoji:'☕',title:'Descanso post-trabajo',sub:'30 min. Sin trabajo.',tag:'Descanso',type:'descanso',noteKey:'jue_desc'},
+    {start:'19:00',end:'19:45',emoji:'🏠',title:'Orden casa',sub:'Loza, pieza, lo básico.',tag:'Casa',type:'casa',noteKey:'jue_casa'},
+    {start:'19:45',end:'20:45',emoji:'🍽️',title:'Cena',sub:'Sin trabajo.',tag:'Rutina',type:'rutina',noteKey:'jue_cena'},
+    {start:'20:45',end:'21:45',emoji:'🎸',title:'Guitarra',sub:'Desconexión.',tag:'Personal',type:'personal',noteKey:'jue_guitarra'},
+    {start:'21:45',end:'22:00',emoji:'✅',title:'Cierre del día',sub:'Anotar pendientes.',tag:'Rutina',type:'rutina',noteKey:'jue_cierre'},
+    {start:'22:00',end:'22:30',emoji:'📵',title:'Cero pantallas → Dormir',sub:'',tag:'Descanso',type:'descanso',noteKey:'jue_dormir'},
+  ],
+  vie: [
+    {start:'07:30',end:'08:00',emoji:'🌅',title:'Levantada + activación',sub:'Vestirse, agua. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'vie_levantada'},
+    {start:'08:00',end:'09:30',emoji:'💪',title:'Ejercicio',sub:'Pesas, bici o correr — 1h30.',tag:'Personal',type:'personal',noteKey:'vie_ejercicio',isExercise:true},
+    {start:'09:30',end:'10:00',emoji:'🚿',title:'Ducha + desayuno',sub:'Ducha post-ejercicio → desayuno sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'vie_ducha'},
+    {start:'10:00',end:'10:30',emoji:'📦',title:'Preparar envíos Starken',sub:'Embalar paquetes, etiquetas. Tenerlos listos.',tag:'Envíos',type:'money',noteKey:'vie_starken'},
+    {start:'10:30',end:'11:00',emoji:'📱',title:'Revisión canales — 1ra vez (30 min)',sub:'① Meta Business · ② ML: confirmar envíos · ③ FB grupos.',tag:'Ventas',type:'money',noteKey:'vie_canales1'},
+    {start:'11:00',end:'13:00',emoji:'📦',title:'ARMADO DE PACKS — bloque 1',sub:'Maximizar producción antes del fin de semana.',tag:'Genera $',type:'money',noteKey:'vie_packs1'},
+    {start:'13:00',end:'13:45',emoji:'🍽️',title:'Almuerzo',sub:'45 min. Sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'vie_almuerzo'},
+    {start:'13:45',end:'14:00',emoji:'🌿',title:'Pausa sin pantalla',sub:'15 min.',tag:'Descanso',type:'descanso',noteKey:'vie_pausa'},
+    {start:'14:00',end:'14:30',emoji:'📱',title:'Revisión canales — 2da y última (30 min)',sub:'Cerrar pedidos de la semana.',tag:'Ventas',type:'money',noteKey:'vie_canales2'},
+    {start:'14:30',end:'16:00',emoji:'📦',title:'ARMADO DE PACKS — bloque 2',sub:'Último bloque de producción de la semana.',tag:'Genera $',type:'money',noteKey:'vie_packs2'},
+    {start:'16:00',end:'17:00',emoji:'📸',title:'Contenido Instagram — 1 hora',sub:'① Meme · ② Pokémon en plato · ③ Programar contenido para el fin de semana.',tag:'Genera $',type:'money',noteKey:'vie_ig'},
+    {start:'17:00',end:'18:00',emoji:'📊',title:'Balance semanal',sub:'¿Cuántos packs? ¿Cuánto vendí? ¿Qué faltó? Actualizar ingresos/costos.',tag:'Infra',type:'infra',noteKey:'vie_balance'},
+    {start:'18:00',end:'18:30',emoji:'🤖',title:'Bloque Claude — cierre semanal',sub:'Dejar pendientes anotados para el lunes.',tag:'Infra',type:'infra',noteKey:'vie_claude'},
+    {start:'18:30',end:'19:00',emoji:'☕',title:'Descanso post-trabajo',sub:'30 min. Inicio del fin de semana.',tag:'Descanso',type:'descanso',noteKey:'vie_desc'},
+    {start:'19:00',end:'20:00',emoji:'🏠',title:'Orden casa — viernes',sub:'Limpieza completa: loza, pieza, ropa, aspirar.',tag:'Casa',type:'casa',noteKey:'vie_casa'},
+    {start:'20:00',end:'21:00',emoji:'🍽️',title:'Cena',sub:'Sin trabajo.',tag:'Rutina',type:'rutina',noteKey:'vie_cena'},
+    {start:'21:00',end:'22:00',emoji:'🎸',title:'Guitarra',sub:'Cierre de semana con música.',tag:'Personal',type:'personal',noteKey:'vie_guitarra'},
+    {start:'22:00',end:'22:30',emoji:'📵',title:'Cero pantallas → Dormir',sub:'',tag:'Descanso',type:'descanso',noteKey:'vie_dormir'},
+  ],
+  sab: [
+    {start:'07:30',end:'08:00',emoji:'🌅',title:'Levantada tranquila',sub:'Vestirse con calma. Sin celular.',tag:'Rutina',type:'rutina',noteKey:'sab_levantada'},
+    {start:'08:00',end:'09:30',emoji:'💪',title:'Ejercicio',sub:'Pesas, bici o correr.',tag:'Personal',type:'personal',noteKey:'sab_ejercicio',isExercise:true},
+    {start:'09:30',end:'10:00',emoji:'🚿',title:'Ducha + desayuno',sub:'Sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'sab_ducha'},
+    {start:'10:00',end:'10:30',emoji:'📱',title:'Revisión canales — única vez',sub:'Solo una revisión hoy. Meta Business y ML.',tag:'Ventas',type:'money',noteKey:'sab_canales'},
+    {start:'10:30',end:'12:30',emoji:'📦',title:'Bloque dinero — lo más urgente',sub:'Packs, pedidos o subasta. Decidir el viernes qué va acá.',tag:'Genera $',type:'money',noteKey:'sab_dinero'},
+    {start:'12:30',end:'13:00',emoji:'📸',title:'Contenido Instagram',sub:'1 post rápido. Meme o pokémon en plato.',tag:'Genera $',type:'money',noteKey:'sab_ig'},
+    {start:'13:00',end:'14:00',emoji:'🍽️',title:'Almuerzo + cierre',sub:'Sin pantalla. Fin del trabajo.',tag:'Rutina',type:'rutina',noteKey:'sab_almuerzo'},
+    {start:'14:00',end:'22:30',emoji:'🌅',title:'TARDE Y NOCHE LIBRE',sub:'Casa, guitarra, salir, descansar. Sin trabajo.',tag:'Descanso',type:'descanso',noteKey:'sab_libre'},
+  ],
+  dom: [
+    {start:'08:00',end:'09:00',emoji:'😴',title:'Levantarse con calma',sub:'Sin alarma si es posible.',tag:'Descanso',type:'descanso',noteKey:'dom_levantada'},
+    {start:'09:00',end:'10:00',emoji:'☕',title:'Desayuno tranquilo',sub:'Con calma. Sin revisar canales.',tag:'Rutina',type:'rutina',noteKey:'dom_desayuno'},
+    {start:'10:00',end:'12:00',emoji:'🚴',title:'Actividad física o salir',sub:'Bici, caminar, aire libre.',tag:'Personal',type:'personal',noteKey:'dom_ejercicio',isExercise:true},
+    {start:'12:00',end:'14:00',emoji:'🏠',title:'Orden casa profundo',sub:'Loza, pieza, cocina, ropa, aspirar.',tag:'Casa',type:'casa',noteKey:'dom_casa'},
+    {start:'14:00',end:'15:30',emoji:'🍽️',title:'Almuerzo + descanso',sub:'Sin pantalla.',tag:'Descanso',type:'descanso',noteKey:'dom_almuerzo'},
+    {start:'15:30',end:'17:00',emoji:'🎸',title:'Guitarra — sesión larga',sub:'El domingo es el mejor día para tocar sin apuro.',tag:'Personal',type:'personal',noteKey:'dom_guitarra'},
+    {start:'17:00',end:'20:00',emoji:'🌿',title:'Tiempo libre',sub:'Serie, salir, amigos. Sin culpa.',tag:'Descanso',type:'descanso',noteKey:'dom_libre'},
+    {start:'20:00',end:'21:00',emoji:'🍽️',title:'Cena',sub:'Sin pantalla.',tag:'Rutina',type:'rutina',noteKey:'dom_cena'},
+    {start:'21:00',end:'21:30',emoji:'📋',title:'Preparar la semana',sub:'30 min: ¿qué es lo primero del lunes? ¿qué quedó pendiente?',tag:'Rutina',type:'rutina',noteKey:'dom_prep'},
+    {start:'21:30',end:'22:30',emoji:'📵',title:'Cero pantallas → Dormir',sub:'',tag:'Descanso',type:'descanso',noteKey:'dom_dormir'},
+  ]
+};
+
+// Storage helpers
+function getStore() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { return {}; }
+}
+function setStore(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+function checkWeekReset() {
+  const store = getStore();
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0=sun,1=mon
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+  weekStart.setHours(0,0,0,0);
+  const weekStartStr = weekStart.toISOString().split('T')[0];
+  if (store._weekStart !== weekStartStr) {
+    setStore({ _weekStart: weekStartStr });
+    return weekStartStr;
+  }
+  return store._weekStart;
+}
+
+function getDuration(start, end) {
+  const [sh,sm] = start.split(':').map(Number);
+  const [eh,em] = end.split(':').map(Number);
+  const mins = (eh*60+em)-(sh*60+sm);
+  if (mins>=60) { const h=Math.floor(mins/60),m=mins%60; return m>0?`${h}h ${m}m`:`${h}h`; }
+  return `${mins}m`;
+}
+
+function saveNote(key, val) {
+  const store = getStore();
+  store[key] = val;
+  setStore(store);
+  updateDayDots();
+  updateStats();
+}
+
+function loadNote(key) {
+  const store = getStore();
+  return store[key] || '';
+}
+
+function toggleNote(blockId) {
+  const area = document.getElementById('note-area-' + blockId);
+  const btn = document.getElementById('note-btn-' + blockId);
+  if (!area) return;
+  const isOpen = area.classList.contains('open');
+  area.classList.toggle('open', !isOpen);
+  if (!isOpen) {
+    const ta = area.querySelector('textarea');
+    if (ta) ta.focus();
+  }
+}
+
+function updateDayDots() {
+  const store = getStore();
+  const dayKeys = ['lun','mar','mie','jue','vie','sab','dom'];
+  dayKeys.forEach(dk => {
+    const hasNote = Object.keys(store).some(k => k.startsWith(dk+'_') && store[k] && store[k].trim());
+    const tabs = document.querySelectorAll('.day-tab');
+    const idx = dayKeys.indexOf(dk);
+    if (tabs[idx]) tabs[idx].classList.toggle('has-notes', hasNote);
+  });
+}
+
+function updateStats() {
+  const store = getStore();
+  // Count exercises
+  const exerciseKeys = Object.keys(days).flatMap(dk => days[dk].filter(b=>b.isExercise).map(b=>b.noteKey));
+  const doneEx = exerciseKeys.filter(k => store[k] && store[k].trim()).length;
+  const exPct = Math.round(doneEx/7*100);
+  document.getElementById('exercise-count').textContent = `${doneEx}/7`;
+  const exFill = document.getElementById('exercise-fill');
+  if(exFill) exFill.style.width = exPct+'%';
+  // Goal progress
+  const goal = parseInt(document.getElementById('meta-goal').value) || 350000;
+  const vendido = parseInt(loadNote('_vendido')) || 0;
+  document.getElementById('meta-current').textContent = '$' + vendido.toLocaleString('es-CL');
+  const pct = Math.min(100, Math.round(vendido/goal*100));
+  document.getElementById('progress-fill').style.width = pct+'%';
+}
+
+function renderTimeline(dayKey) {
+  const blocks = days[dayKey];
+  const container = document.getElementById('tl-'+dayKey);
+  if (!container) return;
+  container.innerHTML = blocks.map((b,i) => {
+    const blockId = b.noteKey;
+    const savedNote = loadNote(blockId);
+    const hasNote = savedNote && savedNote.trim();
+    return `
+    <div class="block type-${b.type}">
+      <div class="block-main">
+        <div class="block-time">
+          <div class="start">${b.start}</div>
+          <div class="end">→ ${b.end}</div>
+          <div class="dur">${getDuration(b.start,b.end)}</div>
+        </div>
+        <div class="block-content">
+          <div class="block-bar"></div>
+          <div class="block-emoji">${b.emoji}</div>
+          <div class="block-info">
+            <div class="block-title">${b.title}</div>
+            ${b.sub?`<div class="block-sub">${b.sub}</div>`:''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+            <div class="block-tag">${b.tag}</div>
+            <button class="btn-note-toggle ${hasNote?'has-note':''}" id="note-btn-${blockId}" onclick="toggleNote('${blockId}')">${hasNote?'✓ ver nota':'+ nota'}</button>
+          </div>
+        </div>
+      </div>
+      <div class="block-note-area ${hasNote?'open':''}" id="note-area-${blockId}">
+        <textarea class="note-input" placeholder="¿Qué hiciste en este bloque? Ej: ejercicio de hombros + bíceps, tomé creatina, 47 packs armados..." onchange="saveNote('${blockId}',this.value)" onblur="saveNote('${blockId}',this.value)">${savedNote}</textarea>
+        <div class="note-btn">
+          <span class="note-saved" id="saved-${blockId}">guardado ✓</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDay(day, el) {
+  document.querySelectorAll('.day-view').forEach(d=>d.classList.remove('active'));
+  document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('day-'+day).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+function generarResumen() {
+  const store = getStore();
+  const dayNames = {lun:'Lunes',mar:'Martes',mie:'Miércoles',jue:'Jueves',vie:'Viernes',sab:'Sábado',dom:'Domingo'};
+  const goal = parseInt(document.getElementById('meta-goal').value) || 350000;
+  const vendido = parseInt(loadNote('_vendido')) || 0;
+  const exerciseKeys = Object.keys(days).flatMap(dk => days[dk].filter(b=>b.isExercise).map(b=>({key:b.noteKey,day:dk})));
+  const doneEx = exerciseKeys.filter(e=>store[e.key]&&store[e.key].trim()).length;
+
+  let brief = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  brief += `📊 BRIEF SEMANAL — PALDEA GAMES\n`;
+  brief += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+  brief += `💰 VENTAS\n`;
+  brief += `   Meta: $${goal.toLocaleString('es-CL')}\n`;
+  brief += `   Vendido: $${vendido.toLocaleString('es-CL')}\n`;
+  brief += `   Resultado: ${vendido>=goal?'✅ META CUMPLIDA':'⚠️ '+(Math.round(vendido/goal*100))+'% de la meta'}\n\n`;
+  brief += `💪 EJERCICIO\n`;
+  brief += `   Días entrenados: ${doneEx}/6\n`;
+  exerciseKeys.forEach(e => {
+    const n = store[e.key];
+    if(n&&n.trim()) brief += `   ${dayNames[e.day]}: ${n.trim().substring(0,80)}${n.length>80?'...':''}\n`;
+  });
+  brief += `\n`;
+  brief += `🤖 BLOQUE CLAUDE\n`;
+  ['lun','mar','mie','jue','vie'].forEach(dk => {
+    const claudeKey = dk+'_claude';
+    const n = store[claudeKey];
+    if(n&&n.trim()) brief += `   ${dayNames[dk]}: ${n.trim().substring(0,80)}${n.length>80?'...':''}\n`;
+  });
+  brief += `\n`;
+  brief += `📝 NOTAS DESTACADAS\n`;
+  Object.keys(days).forEach(dk => {
+    days[dk].forEach(b => {
+      if(b.noteKey&&!b.isExercise&&!b.noteKey.includes('_claude')) {
+        const n = store[b.noteKey];
+        if(n&&n.trim()&&n.length>10) {
+          brief += `   [${dayNames[dk]} ${b.start}] ${b.title}: ${n.trim().substring(0,60)}${n.length>60?'...':''}\n`;
+        }
+      }
+    });
+  });
+  brief += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  brief += `   Semana del ${store._weekStart||'esta semana'}\n`;
+  brief += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+
+  const out = document.getElementById('resumen-output');
+  out.textContent = brief;
+  out.classList.add('show');
+  out.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function resetSemana() {
+  if(!confirm('¿Seguro que querés resetear toda la semana? Se borrarán todas las notas.')) return;
+  const goal = document.getElementById('meta-goal').value;
+  localStorage.removeItem(STORAGE_KEY);
+  if(goal) { const s=getStore(); s['_goal']=goal; setStore(s); }
+  location.reload();
+}
+
+function setWeekLabel() {
+  const weekStart = checkWeekReset();
+  const d = new Date(weekStart+'T12:00:00');
+  const end = new Date(d); end.setDate(d.getDate()+6);
+  const fmt = dt => dt.toLocaleDateString('es-CL',{day:'numeric',month:'long'});
+  document.getElementById('week-label').textContent = `Semana del ${fmt(d)} al ${fmt(end)}`;
+}
+
+function initMetaInputs() {
+  const goalEl = document.getElementById('meta-goal');
+  const vendidoEl = document.createElement('input');
+
+  const savedGoal = loadNote('_goal');
+  if(savedGoal) goalEl.value = savedGoal;
+  goalEl.addEventListener('input', ()=>{ saveNote('_goal', goalEl.value); updateStats(); });
+
+
+
+  // Add vendido input
+  const metaCard = document.querySelector('.meta-card');
+  const row = document.createElement('div');
+  row.style='margin-top:6px;display:flex;gap:8px;align-items:center';
+  row.innerHTML=`<input class="meta-input" id="vendido-input" type="number" placeholder="0" style="width:120px"><span style="font-size:11px;color:var(--muted)">monto vendido $</span>`;
+  metaCard.appendChild(row);
+  const vi = document.getElementById('vendido-input');
+  const sv = loadNote('_vendido');
+  if(sv) vi.value = sv;
+  vi.addEventListener('input', ()=>{ saveNote('_vendido', vi.value); updateStats(); });
+}
+
+// INIT
+Object.keys(days).forEach(renderTimeline);
+setWeekLabel();
+initMetaInputs();
+updateDayDots();
+updateStats();
+</script>
+</body>
+</html>
