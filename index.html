@@ -41,7 +41,7 @@
   .day-tab { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:1px; padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--muted); cursor:pointer; transition:all .2s; text-transform:uppercase; position:relative; }
   .day-tab:hover { border-color:var(--accent); color:var(--accent); }
   .day-tab.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:700; }
-  .day-tab .dot { position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:var(--done); display:none; }
+  .day-tab .tab-date { font-size:9px; font-weight:400; letter-spacing:0; color:inherit; opacity:0.7; }
   .day-tab.has-notes .dot { display:block; }
 
   /* LEGEND */
@@ -177,13 +177,13 @@
 </div>
 
 <div class="day-tabs">
-  <button class="day-tab active" onclick="showDay('lun',this)">Lun<span class="dot"></span></button>
-  <button class="day-tab" onclick="showDay('mar',this)">Mar<span class="dot"></span></button>
-  <button class="day-tab" onclick="showDay('mie',this)">Mié 📦<span class="dot"></span></button>
-  <button class="day-tab" onclick="showDay('jue',this)">Jue<span class="dot"></span></button>
-  <button class="day-tab" onclick="showDay('vie',this)">Vie 📦<span class="dot"></span></button>
-  <button class="day-tab" onclick="showDay('sab',this)">Sáb<span class="dot"></span></button>
-  <button class="day-tab" onclick="showDay('dom',this)">Dom 📋<span class="dot"></span></button>
+  <button class="day-tab active" onclick="showDay('lun',this)">Lun<br><span class="tab-date" id="tab-date-lun"></span><span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('mar',this)">Mar<br><span class="tab-date" id="tab-date-mar"></span><span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('mie',this)">Mié 📦<br><span class="tab-date" id="tab-date-mie"></span><span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('jue',this)">Jue<br><span class="tab-date" id="tab-date-jue"></span><span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('vie',this)">Vie 📦<br><span class="tab-date" id="tab-date-vie"></span><span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('sab',this)">Sáb<br><span class="tab-date" id="tab-date-sab"></span><span class="dot"></span></button>
+  <button class="day-tab" onclick="showDay('dom',this)">Dom 📋<br><span class="tab-date" id="tab-date-dom"></span><span class="dot"></span></button>
 </div>
 
 <div id="day-lun" class="day-view active">
@@ -559,7 +559,15 @@ function setWeekLabel() {
   const d = new Date(weekStart+'T12:00:00');
   const end = new Date(d); end.setDate(d.getDate()+6);
   const fmt = dt => dt.toLocaleDateString('es-CL',{day:'numeric',month:'long'});
-  document.getElementById('week-label').textContent = `Semana del ${fmt(d)} al ${fmt(end)}`;
+  document.getElementById('week-label').textContent = 'Semana del ' + fmt(d) + ' al ' + fmt(end);
+  const dayKeys = ['lun','mar','mie','jue','vie','sab','dom'];
+  dayKeys.forEach(function(dk, i) {
+    const dayDate = new Date(d);
+    dayDate.setDate(d.getDate() + i);
+    const dateStr = dayDate.toLocaleDateString('es-CL',{day:'numeric',month:'numeric'});
+    const el = document.getElementById('tab-date-'+dk);
+    if(el) el.textContent = dateStr;
+  });
 }
 
 function initMetaInputs() {
